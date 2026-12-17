@@ -6,6 +6,10 @@
 
 #include <dxcapi.h>
 
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
+
 #include <bit>
 #include <cassert>
 #include <cstdint>
@@ -24,12 +28,25 @@ static T byteSwap(T value)
 {
     if constexpr (sizeof(T) == 1)
         return value;
-    else if constexpr (sizeof(T) == 2)
+    else if constexpr (sizeof(T) == 2) {
+#ifdef _MSC_VER
+        return static_cast<T>(_byteswap_ushort(static_cast<unsigned short>(value)));
+#else
         return static_cast<T>(__builtin_bswap16(static_cast<uint16_t>(value)));
-    else if constexpr (sizeof(T) == 4)
+#endif
+    } else if constexpr (sizeof(T) == 4) {
+#ifdef _MSC_VER
+        return static_cast<T>(_byteswap_ulong(static_cast<unsigned long>(value)));
+#else
         return static_cast<T>(__builtin_bswap32(static_cast<uint32_t>(value)));
-    else if constexpr (sizeof(T) == 8) 
+#endif
+    } else if constexpr (sizeof(T) == 8) {
+#ifdef _MSC_VER
+        return static_cast<T>(_byteswap_uint64(static_cast<unsigned __int64>(value)));
+#else
         return static_cast<T>(__builtin_bswap64(static_cast<uint64_t>(value)));
+#endif
+    }
 
     assert(false && "Unexpected byte size.");
     return value;
