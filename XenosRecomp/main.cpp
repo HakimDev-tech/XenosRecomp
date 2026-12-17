@@ -174,7 +174,7 @@ int main(int argc, char** argv)
                     fmt::print(stderr, "DXBC compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
                     bool expected = false;
                     if (shaderCompilationFailed.compare_exchange_strong(expected, true))
-                        dumpFailedShaderSource(recompiler.out);
+                        dumpFailedShaderSource(recompiler.out, hashShaderPair.first);
                     return;
                 }
 #endif
