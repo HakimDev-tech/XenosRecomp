@@ -2,6 +2,8 @@
 #include "shader_recompiler.h"
 #include "dxc_compiler.h"
 
+#include <cstdlib>
+
 static std::unique_ptr<uint8_t[]> readAllBytes(const char* filePath, size_t& fileSize)
 {
     FILE* file = fopen(filePath, "rb");
@@ -19,6 +21,24 @@ static void writeAllBytes(const char* filePath, const void* data, size_t dataSiz
     FILE* file = fopen(filePath, "wb");
     fwrite(data, 1, dataSize, file);
     fclose(file);
+}
+
+static void dumpFailedShaderSource(const std::string& source)
+{
+    const char* path = std::getenv("XENOS_RECOMP_DUMP_DXBC_HLSL");
+    if (!path || !*path)
+        return;
+
+    FILE* file = fopen(path, "wb");
+    if (!file)
+    {
+        fmt::print(stderr, "Unable to write failed shader source to {}\\n", path);
+        return;
+    }
+
+    fwrite(source.data(), 1, source.size(), file);
+    fclose(file);
+    fmt::print(stderr, "Failed shader source written to {}\\n", path);
 }
 
 struct RecompiledShader
@@ -115,6 +135,7 @@ int main(int argc, char** argv)
         }
 
         std::atomic<uint32_t> progress = 0;
+        std::atomic<bool> shaderCompilationFailed = false;
 
         std::for_each(std::execution::par_unseq, shaders.begin(), shaders.end(), [&](auto& hashShaderPair)
             {
@@ -135,7 +156,14 @@ int main(int argc, char** argv)
 #endif
 
                 IDxcBlob* spirv = dxcCompiler.compile(recompiler.out, recompiler.isPixelShader, false, true);
-                assert(spirv != nullptr);
+                if (!spirv)
+                {
+                    fmt::print(stderr, "SPIR-V compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
+                    bool expected = false;
+                    if (shaderCompilationFailed.compare_exchange_strong(expected, true))
+                        dumpFailedShaderSource(recompiler.out);
+                    return;
+                }
 
 #ifdef XENOS_RECOMP_DXBC
                 shader.dxbc = dxcCompiler.compileDxbc(
@@ -143,7 +171,10 @@ int main(int argc, char** argv)
                 if (shader.dxbc.empty())
                 {
                     fmt::print(stderr, "DXBC compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
-                    std::abort();
+                    bool expected = false;
+                    if (shaderCompilationFailed.compare_exchange_strong(expected, true))
+                        dumpFailedShaderSource(recompiler.out);
+                    return;
                 }
 #endif
 
@@ -156,6 +187,12 @@ int main(int argc, char** argv)
                 if ((currentProgress % 10) == 0 || (currentProgress == shaders.size() - 1))
                     fmt::println("Recompiling shaders... {}%", currentProgress / float(shaders.size()) * 100.0f);
             });
+
+        if (shaderCompilationFailed.load())
+        {
+            fmt::print(stderr, "Shader cache generation stopped because at least one shader failed to compile.\\n");
+            return 1;
+        }
 
         fmt::println("Creating shader cache...");
 
