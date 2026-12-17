@@ -133,9 +133,12 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
+    // D3DPreprocess may emit the multiline empty-argument macro without
+    // preserving its continuation slashes. Rebuild it as a single-line
+    // object-like macro so the declarations remain inside the cbuffer.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
-        "#define DEFINE_SHARED_CONSTANTS");
+        std::regex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\)[\s\S]*?float\s+g_AlphaThreshold\s*:\s*packoffset\s*\(\s*c17\.x\s*\)\s*;)"),
+        "#define DEFINE_SHARED_CONSTANTS uint g_Booleans : packoffset(c16.x); uint g_SwappedTexcoords : packoffset(c16.y); float2 g_HalfPixelOffset : packoffset(c16.z); float g_AlphaThreshold : packoffset(c17.x);");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
         "DEFINE_SHARED_CONSTANTS");
