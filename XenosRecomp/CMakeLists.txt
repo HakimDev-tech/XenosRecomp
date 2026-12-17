@@ -2,6 +2,7 @@ project(XenosRecomp)
 
 if (WIN32)
     option(XENOS_RECOMP_DXIL "Generate DXIL shader cache" ON)
+    option(XENOS_RECOMP_DXBC "Generate Shader Model 5 DXBC shader cache" ON)
 endif()
 
 set(SMOLV_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/smol-v/source")
@@ -40,6 +41,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "Ap
 endif()
 
 if (WIN32)
+    target_link_libraries(XenosRecomp PRIVATE d3dcompiler)
     target_compile_definitions(XenosRecomp PRIVATE _CRT_SECURE_NO_WARNINGS)
     add_custom_command(TARGET XenosRecomp POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_RUNTIME_DLLS:XenosRecomp> $<TARGET_FILE_DIR:XenosRecomp>
@@ -50,4 +52,8 @@ endif()
 if (XENOS_RECOMP_DXIL)
     target_compile_definitions(XenosRecomp PRIVATE XENOS_RECOMP_DXIL)
     target_link_libraries(XenosRecomp PRIVATE Microsoft::DXIL)
+endif()
+
+if (WIN32 AND XENOS_RECOMP_DXBC)
+    target_compile_definitions(XenosRecomp PRIVATE XENOS_RECOMP_DXBC)
 endif()
