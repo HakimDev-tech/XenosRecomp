@@ -106,14 +106,6 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     // Convert the generated DXIL/Vulkan-oriented HLSL resource declarations to
     // a single D3D11 register namespace. Texture dimensions use disjoint ranges.
     std::string sm5Source = shaderSource;
-    auto replaceAll = [&sm5Source](const std::string& from, const std::string& to) {
-        size_t position = 0;
-        while ((position = sm5Source.find(from, position)) != std::string::npos) {
-            sm5Source.replace(position, from.size(), to);
-            position += to.size();
-        }
-    };
-
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(register\s*\(\s*t0\s*,\s*space0\s*\))"), "register(t0)");
     sm5Source = std::regex_replace(sm5Source,
@@ -165,6 +157,7 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     const std::string specConstantsValue = std::to_string(specConstantsMask);
     const D3D_SHADER_MACRO dxbcMacros[] = {
         { "XENOS_RECOMP_DXBC", "1" },
+        { "UNLEASHED_RECOMP", "1" },
         { "XENOS_RECOMP_SPEC_CONSTANTS", specConstantsValue.c_str() },
         { nullptr, nullptr }
     };
