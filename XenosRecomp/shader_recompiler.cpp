@@ -1363,7 +1363,11 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
 
         out += "\toPos = 0.0;\n";
 
+        out += "#ifdef __spirv__\n";
         out += "\tfloat4x4 mtxProjection = float4x4(g_MtxProjection(0), g_MtxProjection(1), g_MtxProjection(2), g_MtxProjection(3));\n";
+        out += "#else\n";
+        out += "\tfloat4x4 mtxProjection = float4x4(g_MtxProjection[0], g_MtxProjection[1], g_MtxProjection[2], g_MtxProjection[3]);\n";
+        out += "#endif\n";
         out += "\tfloat4x4 mtxProjectionReverseZ = mul(mtxProjection, float4x4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 1, 1));\n";
 
         out += "\t[unroll] for (int iterationIndex = 0; iterationIndex < 2; iterationIndex++)\n";
