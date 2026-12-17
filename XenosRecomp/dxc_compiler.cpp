@@ -101,7 +101,7 @@ IDxcBlob* DxcCompiler::compile(const std::string& shaderSource, bool compilePixe
 
 #ifdef _WIN32
 std::vector<uint8_t> DxcCompiler::compileDxbc(
-    const std::string& shaderSource, bool compilePixelShader)
+    const std::string& shaderSource, bool compilePixelShader, uint32_t specConstantsMask)
 {
     // Convert the generated DXIL/Vulkan-oriented HLSL resource declarations to
     // a single D3D11 register namespace. Texture dimensions use disjoint ranges.
@@ -162,8 +162,10 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     const char* target = compilePixelShader ? "ps_5_0" : "vs_5_0";
     const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
 
+    const std::string specConstantsValue = std::to_string(specConstantsMask);
     const D3D_SHADER_MACRO dxbcMacros[] = {
         { "XENOS_RECOMP_DXBC", "1" },
+        { "XENOS_RECOMP_SPEC_CONSTANTS", specConstantsValue.c_str() },
         { nullptr, nullptr }
     };
     const HRESULT hr = D3DCompile(
