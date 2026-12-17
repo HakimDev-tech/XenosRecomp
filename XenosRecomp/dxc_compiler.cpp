@@ -115,29 +115,29 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     };
 
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*t0\\s*,\\s*space0\\s*\\))"), "register(t0)");
+        std::regex(R"(register\s*\(\s*t0\s*,\s*space0\s*\))"), "register(t0)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*t0\\s*,\\s*space1\\s*\\))"), "register(t16)");
+        std::regex(R"(register\s*\(\s*t0\s*,\s*space1\s*\))"), "register(t16)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*t0\\s*,\\s*space2\\s*\\))"), "register(t32)");
+        std::regex(R"(register\s*\(\s*t0\s*,\s*space2\s*\))"), "register(t32)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*s0\\s*,\\s*space3\\s*\\))"), "register(s0)");
-    sm5Source = std::regex_replace(sm5Source, std::regex(R"(,\\s*space4\\b)"), "");
+        std::regex(R"(register\s*\(\s*s0\s*,\s*space3\s*\))"), "register(s0)");
+    sm5Source = std::regex_replace(sm5Source, std::regex(R"(,\s*space4\b)"), "");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture2DDescriptorHeap\\s*\\[\\s*\\])"), "g_Texture2DDescriptorHeap[16]");
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*\])"), "g_Texture2DDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture3DDescriptorHeap\\s*\\[\\s*\\])"), "g_Texture3DDescriptorHeap[16]");
+        std::regex(R"(g_Texture3DDescriptorHeap\s*\[\s*\])"), "g_Texture3DDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_TextureCubeDescriptorHeap\\s*\\[\\s*\\])"), "g_TextureCubeDescriptorHeap[16]");
+        std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*\])"), "g_TextureCubeDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_SamplerDescriptorHeap\\s*\\[\\s*\\])"), "g_SamplerDescriptorHeap[16]");
+        std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(1ull\\s*<<\\s*semanticIndex)"), "1u << semanticIndex");
+        std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(#\\s*define\\s+DEFINE_SHARED_CONSTANTS\\s*\\(\\s*\\))"),
+        std::regex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
         "#define DEFINE_SHARED_CONSTANTS");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(\\bDEFINE_SHARED_CONSTANTS\\s*\\(\\s*\\))"),
+        std::regex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
         "DEFINE_SHARED_CONSTANTS");
 
     // HLSL select() is not part of the SM5 FXC language surface. Supply the
