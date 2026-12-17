@@ -1154,7 +1154,7 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
             {
                 uint32_t tailCount = (isPixelShader ? 224 : 256) - constantInfo->registerIndex;
 
-                println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) { return select(INDEX < {}, vk::RawBufferLoad<float4>(g_PushConstants.{}ShaderConstants + ({} + min(INDEX, {})) * 16, 0x10), 0.0); }",
+                println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) {{ return select(INDEX < {}, vk::RawBufferLoad<float4>(g_PushConstants.{}ShaderConstants + ({} + min(INDEX, {})) * 16, 0x10), 0.0); }}",
                     constantName, tailCount, shaderName, constantInfo->registerIndex.get(), tailCount - 1);
             }
             else
@@ -1211,12 +1211,26 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
             if (constantInfo->registerCount > 1)
             {
                 uint32_t tailCount = (isPixelShader ? 224 : 256) - constantInfo->registerIndex;
-                println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) { return (INDEX < {}) ? {}[min(INDEX, {})] : 0.0; }", constantName, tailCount, constantName, tailCount - 1);
+
             }
         }
     }
 
     out += "};\n\n";
+
+    for (uint32_t i = 0; i < constantTableContainer->constantTable.constants; i++)
+    {
+        const auto constantInfo = reinterpret_cast<const ConstantInfo*>(
+            constantTableData + constantTableContainer->constantTable.constantInfo + i * sizeof(ConstantInfo));
+
+        if (constantInfo->registerSet == RegisterSet::Float4 && constantInfo->registerCount > 1)
+        {
+            const char* constantName = reinterpret_cast<const char*>(constantTableData + constantInfo->name);
+            const uint32_t arrayCount = constantInfo->registerCount;
+            println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) {{{{ return (INDEX < {{}}) ? {{}}[min(INDEX, {{}})] : 0.0; }}}}",
+                constantName, arrayCount, constantName, arrayCount - 1);
+        }
+    }
 
     out += "cbuffer SharedConstants : register(b2, space4)\n";
     out += "{\n";
