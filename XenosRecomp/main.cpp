@@ -138,7 +138,8 @@ int main(int argc, char** argv)
                 assert(spirv != nullptr);
 
 #ifdef XENOS_RECOMP_DXBC
-                shader.dxbc = dxcCompiler.compileDxbc(recompiler.out, recompiler.isPixelShader);
+                shader.dxbc = dxcCompiler.compileDxbc(
+                    recompiler.out, recompiler.isPixelShader, recompiler.specConstantsMask);
                 if (shader.dxbc.empty())
                 {
                     fmt::print(stderr, "DXBC compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
