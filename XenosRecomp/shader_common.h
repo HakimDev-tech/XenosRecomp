@@ -152,6 +152,7 @@ uint2 getTexture2DDimensions(Texture2D<float4> sampledTexture)
     return dimensions;
 }
 
+#ifdef XENOS_RECOMP_DXBC
 float4 tfetch2DWithTexture(Texture2D<float4> sampledTexture, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
     return sample2DWithSampler(
@@ -206,6 +207,23 @@ float2 getWeights2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, f
     return getWeights2DWithTexture(g_Texture2DDescriptorHeap[0], texCoord, offset);
 }
 
+#else
+float4 tfetch2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
+{
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
+    return sample2DWithSampler(
+        sampledTexture, samplerDescriptorIndex,
+        texCoord + offset / getTexture2DDimensions(sampledTexture));
+}
+
+float2 getWeights2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
+{
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
+    return select(isnan(texCoord), 0.0, frac(texCoord * getTexture2DDimensions(sampledTexture) + offset - 0.5));
+}
+
+#endif
+
 float w0(float a)
 {
     return (1.0f / 6.0f) * (a * (a * (-a + 3.0f) - 3.0f) + 1.0f);
@@ -246,6 +264,7 @@ float h1(float a)
     return 1.0f + w3(a) / (w2(a) + w3(a)) + 0.5f;
 }
 
+#ifdef XENOS_RECOMP_DXBC
 float4 tfetch2DBicubicWithTexture(Texture2D<float4> sampledTexture, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
     uint2 dimensions = getTexture2DDimensions(sampledTexture);
@@ -296,6 +315,40 @@ float4 tfetch2DBicubic(uint resourceDescriptorIndex, uint samplerDescriptorIndex
     return tfetch2DBicubicWithTexture(g_Texture2DDescriptorHeap[0], samplerDescriptorIndex, texCoord, offset);
 }
 
+#else
+float4 tfetch2DBicubic(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
+{
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
+    uint2 dimensions = getTexture2DDimensions(sampledTexture);
+
+    float x = texCoord.x * dimensions.x + offset.x;
+    float y = texCoord.y * dimensions.y + offset.y;
+    x -= 0.5f;
+    y -= 0.5f;
+    float px = floor(x);
+    float py = floor(y);
+    float fx = x - px;
+    float fy = y - py;
+
+    float g0x = g0(fx);
+    float g1x = g1(fx);
+    float h0x = h0(fx);
+    float h1x = h1(fx);
+    float h0y = h0(fy);
+    float h1y = h1(fy);
+
+    float4 r =
+        g0(fy) * (g0x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h0x, py + h0y) / float2(dimensions)) +
+            g1x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h1x, py + h0y) / float2(dimensions))) +
+        g1(fy) * (g0x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h0x, py + h1y) / float2(dimensions)) +
+            g1x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h1x, py + h1y) / float2(dimensions)));
+
+    return r;
+}
+
+#endif
+
+#ifdef XENOS_RECOMP_DXBC
 float4 tfetch3D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord)
 {
     if (resourceDescriptorIndex == 0) return sample3DWithSampler(g_Texture3DDescriptorHeap[0], samplerDescriptorIndex, texCoord);
@@ -344,6 +397,28 @@ float4 tfetchCube(uint resourceDescriptorIndex, uint samplerDescriptorIndex, flo
     return sampleCubeWithSampler(g_TextureCubeDescriptorHeap[0], samplerDescriptorIndex, cubeMapData.cubeMapDirections[texCoord.z]);
 }
 
+#else
+float4 tfetch3D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord)
+{
+    Texture3D<float4> sampledTexture = g_Texture3DDescriptorHeap[resourceDescriptorIndex];
+    return sample3DWithSampler(sampledTexture, samplerDescriptorIndex, texCoord);
+}
+
+struct CubeMapData
+{
+    float3 cubeMapDirections[2];
+    uint cubeMapIndex;
+};
+
+float4 tfetchCube(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, inout CubeMapData cubeMapData)
+{
+    TextureCube<float4> sampledTexture = g_TextureCubeDescriptorHeap[resourceDescriptorIndex];
+    return sampleCubeWithSampler(
+        sampledTexture, samplerDescriptorIndex, cubeMapData.cubeMapDirections[texCoord.z]);
+}
+
+#endif
+
 float4 tfetchR11G11B10(uint4 value)
 {
     if (g_SpecConstants() & SPEC_CONSTANT_R11G11B10_NORMAL)
@@ -389,6 +464,7 @@ float4 max4(float4 src0)
     return max(max(src0.x, src0.y), max(src0.z, src0.w));
 }
 
+#ifdef XENOS_RECOMP_DXBC
 float2 getPixelCoordWithTexture(Texture2D<float4> sampledTexture, float2 texCoord)
 {
     return getTexture2DDimensions(sampledTexture) * texCoord;
@@ -414,6 +490,14 @@ float2 getPixelCoord(uint resourceDescriptorIndex, float2 texCoord)
     else if (resourceDescriptorIndex == 15) return getPixelCoordWithTexture(g_Texture2DDescriptorHeap[15], texCoord);
     return getPixelCoordWithTexture(g_Texture2DDescriptorHeap[0], texCoord);
 }
+
+#else
+float2 getPixelCoord(uint resourceDescriptorIndex, float2 texCoord)
+{
+    return getTexture2DDimensions(g_Texture2DDescriptorHeap[resourceDescriptorIndex]) * texCoord;
+}
+
+#endif
 
 float computeMipLevel(float2 pixelCoord)
 {
