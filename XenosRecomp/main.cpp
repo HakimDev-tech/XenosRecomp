@@ -23,22 +23,23 @@ static void writeAllBytes(const char* filePath, const void* data, size_t dataSiz
     fclose(file);
 }
 
-static void dumpFailedShaderSource(const std::string& source)
+static void dumpFailedShaderSource(const std::string& source, uint64_t shaderHash)
 {
     const char* path = std::getenv("XENOS_RECOMP_DUMP_DXBC_HLSL");
     if (!path || !*path)
         return;
 
-    FILE* file = fopen(path, "wb");
+    const std::string dumpPath = fmt::format("{}-{:016X}.hlsl", path, shaderHash);
+    FILE* file = fopen(dumpPath.c_str(), "wb");
     if (!file)
     {
-        fmt::print(stderr, "Unable to write failed shader source to {}\\n", path);
+        fmt::print(stderr, "Unable to write failed shader source to {}\\n", dumpPath);
         return;
     }
 
     fwrite(source.data(), 1, source.size(), file);
     fclose(file);
-    fmt::print(stderr, "Failed shader source written to {}\\n", path);
+    fmt::print(stderr, "Failed shader source written to {}\\n", dumpPath);
 }
 
 struct RecompiledShader
@@ -161,13 +162,13 @@ int main(int argc, char** argv)
                     fmt::print(stderr, "SPIR-V compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
                     bool expected = false;
                     if (shaderCompilationFailed.compare_exchange_strong(expected, true))
-                        dumpFailedShaderSource(recompiler.out);
+                        dumpFailedShaderSource(recompiler.out, hashShaderPair.first);
                     return;
                 }
 
 #ifdef XENOS_RECOMP_DXBC
                 shader.dxbc = dxcCompiler.compileDxbc(
-                    recompiler.out, recompiler.isPixelShader, recompiler.specConstantsMask);
+                    recompiler.out, recompiler.isPixelShader, recompiler.specConstantsMask, hashShaderPair.first);
                 if (shader.dxbc.empty())
                 {
                     fmt::print(stderr, "DXBC compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
