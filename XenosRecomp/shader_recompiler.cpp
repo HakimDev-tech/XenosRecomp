@@ -1208,15 +1208,27 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
 
             println(" : packoffset(c{});", constantInfo->registerIndex.get());
 
-            if (constantInfo->registerCount > 1)
-            {
-                uint32_t tailCount = (isPixelShader ? 224 : 256) - constantInfo->registerIndex;
-                println("#define {0}(INDEX) select((INDEX) < {1}, {0}[min(INDEX, {2})], 0.0)", constantName, tailCount, tailCount - 1);
-            }
         }
     }
 
-    out += "};\n\n";
+    // Keep accessor macros outside the cbuffer. DXBC compilers do not
+    // reliably expand directives emitted inside a cbuffer declaration.
+    // The declared array length is the valid bound for this cbuffer array.
+    out += "};\\n\\n";
+
+    for (uint32_t i = 0; i < constantTableContainer->constantTable.constants; i++)
+    {
+        const auto constantInfo = reinterpret_cast<const ConstantInfo*>(
+            constantTableData + constantTableContainer->constantTable.constantInfo + i * sizeof(ConstantInfo));
+
+        if (constantInfo->registerSet == RegisterSet::Float4 && constantInfo->registerCount > 1)
+        {
+            const char* constantName = reinterpret_cast<const char*>(constantTableData + constantInfo->name);
+            const uint32_t arrayCount = constantInfo->registerCount;
+            println("#define {0}(INDEX) select((INDEX) < {1}, {0}[min(INDEX, {2})], 0.0)",
+                constantName, arrayCount, arrayCount - 1);
+        }
+    }
 
     out += "cbuffer SharedConstants : register(b2, space4)\n";
     out += "{\n";
