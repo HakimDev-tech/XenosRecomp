@@ -1,5 +1,7 @@
 #include "dxc_compiler.h"
 
+#include <regex>
+
 DxcCompiler::DxcCompiler()
 {
     HRESULT hr = DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&dxcCompiler));
@@ -163,7 +165,7 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     };
     const HRESULT hr = D3DCompile(
         sm5Source.data(), sm5Source.size(),
-        "XenosRecomp-generated-sm5.hlsl", nullptr, dxbcMacros, "main", target,
+        "XenosRecomp-generated-sm5.hlsl", dxbcMacros, nullptr, "main", target,
         flags, 0, &bytecode, &diagnostics);
 
     if (diagnostics) {
