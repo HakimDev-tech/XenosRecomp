@@ -64,6 +64,69 @@ Texture3D<float4> g_Texture3DDescriptorHeap[] : register(t0, space1);
 TextureCube<float4> g_TextureCubeDescriptorHeap[] : register(t0, space2);
 SamplerState g_SamplerDescriptorHeap[] : register(s0, space3);
 
+float4 sample2DWithSampler(Texture2D<float4> sampledTexture, uint samplerDescriptorIndex, float2 texCoord)
+{
+    if (samplerDescriptorIndex == 0) return sampledTexture.Sample(g_SamplerDescriptorHeap[0], texCoord);
+    else if (samplerDescriptorIndex == 1) return sampledTexture.Sample(g_SamplerDescriptorHeap[1], texCoord);
+    else if (samplerDescriptorIndex == 2) return sampledTexture.Sample(g_SamplerDescriptorHeap[2], texCoord);
+    else if (samplerDescriptorIndex == 3) return sampledTexture.Sample(g_SamplerDescriptorHeap[3], texCoord);
+    else if (samplerDescriptorIndex == 4) return sampledTexture.Sample(g_SamplerDescriptorHeap[4], texCoord);
+    else if (samplerDescriptorIndex == 5) return sampledTexture.Sample(g_SamplerDescriptorHeap[5], texCoord);
+    else if (samplerDescriptorIndex == 6) return sampledTexture.Sample(g_SamplerDescriptorHeap[6], texCoord);
+    else if (samplerDescriptorIndex == 7) return sampledTexture.Sample(g_SamplerDescriptorHeap[7], texCoord);
+    else if (samplerDescriptorIndex == 8) return sampledTexture.Sample(g_SamplerDescriptorHeap[8], texCoord);
+    else if (samplerDescriptorIndex == 9) return sampledTexture.Sample(g_SamplerDescriptorHeap[9], texCoord);
+    else if (samplerDescriptorIndex == 10) return sampledTexture.Sample(g_SamplerDescriptorHeap[10], texCoord);
+    else if (samplerDescriptorIndex == 11) return sampledTexture.Sample(g_SamplerDescriptorHeap[11], texCoord);
+    else if (samplerDescriptorIndex == 12) return sampledTexture.Sample(g_SamplerDescriptorHeap[12], texCoord);
+    else if (samplerDescriptorIndex == 13) return sampledTexture.Sample(g_SamplerDescriptorHeap[13], texCoord);
+    else if (samplerDescriptorIndex == 14) return sampledTexture.Sample(g_SamplerDescriptorHeap[14], texCoord);
+    else if (samplerDescriptorIndex == 15) return sampledTexture.Sample(g_SamplerDescriptorHeap[15], texCoord);
+    return sampledTexture.Sample(g_SamplerDescriptorHeap[0], texCoord);
+}
+
+float4 sample3DWithSampler(Texture3D<float4> sampledTexture, uint samplerDescriptorIndex, float3 texCoord)
+{
+    if (samplerDescriptorIndex == 0) return sampledTexture.Sample(g_SamplerDescriptorHeap[0], texCoord);
+    else if (samplerDescriptorIndex == 1) return sampledTexture.Sample(g_SamplerDescriptorHeap[1], texCoord);
+    else if (samplerDescriptorIndex == 2) return sampledTexture.Sample(g_SamplerDescriptorHeap[2], texCoord);
+    else if (samplerDescriptorIndex == 3) return sampledTexture.Sample(g_SamplerDescriptorHeap[3], texCoord);
+    else if (samplerDescriptorIndex == 4) return sampledTexture.Sample(g_SamplerDescriptorHeap[4], texCoord);
+    else if (samplerDescriptorIndex == 5) return sampledTexture.Sample(g_SamplerDescriptorHeap[5], texCoord);
+    else if (samplerDescriptorIndex == 6) return sampledTexture.Sample(g_SamplerDescriptorHeap[6], texCoord);
+    else if (samplerDescriptorIndex == 7) return sampledTexture.Sample(g_SamplerDescriptorHeap[7], texCoord);
+    else if (samplerDescriptorIndex == 8) return sampledTexture.Sample(g_SamplerDescriptorHeap[8], texCoord);
+    else if (samplerDescriptorIndex == 9) return sampledTexture.Sample(g_SamplerDescriptorHeap[9], texCoord);
+    else if (samplerDescriptorIndex == 10) return sampledTexture.Sample(g_SamplerDescriptorHeap[10], texCoord);
+    else if (samplerDescriptorIndex == 11) return sampledTexture.Sample(g_SamplerDescriptorHeap[11], texCoord);
+    else if (samplerDescriptorIndex == 12) return sampledTexture.Sample(g_SamplerDescriptorHeap[12], texCoord);
+    else if (samplerDescriptorIndex == 13) return sampledTexture.Sample(g_SamplerDescriptorHeap[13], texCoord);
+    else if (samplerDescriptorIndex == 14) return sampledTexture.Sample(g_SamplerDescriptorHeap[14], texCoord);
+    else if (samplerDescriptorIndex == 15) return sampledTexture.Sample(g_SamplerDescriptorHeap[15], texCoord);
+    return sampledTexture.Sample(g_SamplerDescriptorHeap[0], texCoord);
+}
+
+float4 sampleCubeWithSampler(TextureCube<float4> sampledTexture, uint samplerDescriptorIndex, float3 texCoord)
+{
+    if (samplerDescriptorIndex == 0) return sampledTexture.Sample(g_SamplerDescriptorHeap[0], texCoord);
+    else if (samplerDescriptorIndex == 1) return sampledTexture.Sample(g_SamplerDescriptorHeap[1], texCoord);
+    else if (samplerDescriptorIndex == 2) return sampledTexture.Sample(g_SamplerDescriptorHeap[2], texCoord);
+    else if (samplerDescriptorIndex == 3) return sampledTexture.Sample(g_SamplerDescriptorHeap[3], texCoord);
+    else if (samplerDescriptorIndex == 4) return sampledTexture.Sample(g_SamplerDescriptorHeap[4], texCoord);
+    else if (samplerDescriptorIndex == 5) return sampledTexture.Sample(g_SamplerDescriptorHeap[5], texCoord);
+    else if (samplerDescriptorIndex == 6) return sampledTexture.Sample(g_SamplerDescriptorHeap[6], texCoord);
+    else if (samplerDescriptorIndex == 7) return sampledTexture.Sample(g_SamplerDescriptorHeap[7], texCoord);
+    else if (samplerDescriptorIndex == 8) return sampledTexture.Sample(g_SamplerDescriptorHeap[8], texCoord);
+    else if (samplerDescriptorIndex == 9) return sampledTexture.Sample(g_SamplerDescriptorHeap[9], texCoord);
+    else if (samplerDescriptorIndex == 10) return sampledTexture.Sample(g_SamplerDescriptorHeap[10], texCoord);
+    else if (samplerDescriptorIndex == 11) return sampledTexture.Sample(g_SamplerDescriptorHeap[11], texCoord);
+    else if (samplerDescriptorIndex == 12) return sampledTexture.Sample(g_SamplerDescriptorHeap[12], texCoord);
+    else if (samplerDescriptorIndex == 13) return sampledTexture.Sample(g_SamplerDescriptorHeap[13], texCoord);
+    else if (samplerDescriptorIndex == 14) return sampledTexture.Sample(g_SamplerDescriptorHeap[14], texCoord);
+    else if (samplerDescriptorIndex == 15) return sampledTexture.Sample(g_SamplerDescriptorHeap[15], texCoord);
+    return sampledTexture.Sample(g_SamplerDescriptorHeap[0], texCoord);
+}
+
 uint2 getTexture2DDimensions(Texture2D<float4> sampledTexture)
 {
     uint2 dimensions;
@@ -74,7 +137,7 @@ uint2 getTexture2DDimensions(Texture2D<float4> sampledTexture)
 float4 tfetch2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
     Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
-    return sampledTexture.Sample(g_SamplerDescriptorHeap[samplerDescriptorIndex], texCoord + offset / getTexture2DDimensions(sampledTexture));
+    return sample2DWithSampler(sampledTexture, samplerDescriptorIndex, texCoord + offset / getTexture2DDimensions(sampledTexture));
 }
 
 float2 getWeights2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
@@ -126,7 +189,6 @@ float h1(float a)
 float4 tfetch2DBicubic(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
     Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
-    SamplerState samplerState = g_SamplerDescriptorHeap[samplerDescriptorIndex];
     uint2 dimensions = getTexture2DDimensions(sampledTexture);
     
     float x = texCoord.x * dimensions.x + offset.x;
@@ -147,17 +209,18 @@ float4 tfetch2DBicubic(uint resourceDescriptorIndex, uint samplerDescriptorIndex
     float h1y = h1(fy);
 
     float4 r =
-        g0(fy) * (g0x * sampledTexture.Sample(samplerState, float2(px + h0x, py + h0y) / float2(dimensions)) +
-            g1x * sampledTexture.Sample(samplerState, float2(px + h1x, py + h0y) / float2(dimensions))) +
-        g1(fy) * (g0x * sampledTexture.Sample(samplerState, float2(px + h0x, py + h1y) / float2(dimensions)) +
-            g1x * sampledTexture.Sample(samplerState, float2(px + h1x, py + h1y) / float2(dimensions)));
+        g0(fy) * (g0x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h0x, py + h0y) / float2(dimensions)) +
+            g1x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h1x, py + h0y) / float2(dimensions))) +
+        g1(fy) * (g0x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h0x, py + h1y) / float2(dimensions)) +
+            g1x * sample2DWithSampler(sampledTexture, samplerDescriptorIndex, float2(px + h1x, py + h1y) / float2(dimensions)));
 
     return r;
 }
 
 float4 tfetch3D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord)
 {
-    return g_Texture3DDescriptorHeap[resourceDescriptorIndex].Sample(g_SamplerDescriptorHeap[samplerDescriptorIndex], texCoord);
+    Texture3D<float4> sampledTexture = g_Texture3DDescriptorHeap[resourceDescriptorIndex];
+    return sample3DWithSampler(sampledTexture, samplerDescriptorIndex, texCoord);
 }
 
 struct CubeMapData
@@ -168,7 +231,8 @@ struct CubeMapData
 
 float4 tfetchCube(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, inout CubeMapData cubeMapData)
 {
-    return g_TextureCubeDescriptorHeap[resourceDescriptorIndex].Sample(g_SamplerDescriptorHeap[samplerDescriptorIndex], cubeMapData.cubeMapDirections[texCoord.z]);
+    TextureCube<float4> sampledTexture = g_TextureCubeDescriptorHeap[resourceDescriptorIndex];
+    return sampleCubeWithSampler(sampledTexture, samplerDescriptorIndex, cubeMapData.cubeMapDirections[texCoord.z]);
 }
 
 float4 tfetchR11G11B10(uint4 value)
