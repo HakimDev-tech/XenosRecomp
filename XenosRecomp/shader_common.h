@@ -51,7 +51,11 @@ struct PushConstants
     float g_AlphaThreshold : packoffset(c17.x);
 #endif
 
+#ifdef XENOS_RECOMP_DXBC
+uint g_SpecConstants() { return XENOS_RECOMP_SPEC_CONSTANTS; }
+#else
 uint g_SpecConstants();
+#endif
 
 #endif
 
