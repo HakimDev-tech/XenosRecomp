@@ -131,6 +131,18 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*s(\d+)_SamplerDescriptorIndex\s*\])"),
         "g_SamplerDescriptorHeap[$1]");
+    // SharedConstants is rewritten by Plume so each guest texture descriptor
+    // field equals its physical D3D11 slot; use literal resource indices when
+    // generated shader bodies address those fields directly.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*s(\d+)_Texture2DDescriptorIndex\s*\])"),
+        "g_Texture2DDescriptorHeap[$1]");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture3DDescriptorHeap\s*\[\s*s(\d+)_Texture3DDescriptorIndex\s*\])"),
+        "g_Texture3DDescriptorHeap[$1]");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*s(\d+)_TextureCubeDescriptorIndex\s*\])"),
+        "g_TextureCubeDescriptorHeap[$1]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     sm5Source = std::regex_replace(sm5Source,
