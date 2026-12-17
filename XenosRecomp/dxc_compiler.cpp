@@ -98,3 +98,35 @@ IDxcBlob* DxcCompiler::compile(const std::string& shaderSource, bool compilePixe
 
     return object;
 }
+
+#ifdef _WIN32
+std::vector<uint8_t> DxcCompiler::compileDxbc(
+    const std::string& shaderSource, bool compilePixelShader)
+{
+    ID3DBlob* bytecode = nullptr;
+    ID3DBlob* diagnostics = nullptr;
+    const char* target = compilePixelShader ? "ps_5_0" : "vs_5_0";
+    const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
+
+    const HRESULT hr = D3DCompile(
+        shaderSource.data(), shaderSource.size(),
+        "XenosRecomp-generated.hlsl", nullptr, nullptr, "main", target,
+        flags, 0, &bytecode, &diagnostics);
+
+    if (diagnostics) {
+        if (FAILED(hr))
+            fputs(static_cast<const char*>(diagnostics->GetBufferPointer()), stderr);
+        diagnostics->Release();
+    }
+
+    if (FAILED(hr) || !bytecode) {
+        if (bytecode) bytecode->Release();
+        return {};
+    }
+
+    const auto* begin = static_cast<const uint8_t*>(bytecode->GetBufferPointer());
+    std::vector<uint8_t> result(begin, begin + bytecode->GetBufferSize());
+    bytecode->Release();
+    return result;
+}
+#endif
