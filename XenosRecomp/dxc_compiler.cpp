@@ -133,6 +133,8 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(1ul\s*l\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     // D3DPreprocess may emit the multiline empty-argument macro without
     // preserving its continuation slashes. Rebuild it as a single-line
     // object-like macro so the declarations remain inside the cbuffer.
