@@ -1214,7 +1214,7 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
     // Keep accessor macros outside the cbuffer. DXBC compilers do not
     // reliably expand directives emitted inside a cbuffer declaration.
     // The declared array length is the valid bound for this cbuffer array.
-    out += "};\\n\\n";
+    out += "};\n\n";
 
     for (uint32_t i = 0; i < constantTableContainer->constantTable.constants; i++)
     {
