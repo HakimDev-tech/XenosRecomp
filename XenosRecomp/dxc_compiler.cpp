@@ -160,9 +160,13 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     const char* target = compilePixelShader ? "ps_5_0" : "vs_5_0";
     const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
 
+    const D3D_SHADER_MACRO dxbcMacros[] = {
+        { "XENOS_RECOMP_DXBC", "1" },
+        { nullptr, nullptr }
+    };
     const HRESULT hr = D3DCompile(
         sm5Source.data(), sm5Source.size(),
-        "XenosRecomp-generated-sm5.hlsl", nullptr, nullptr, "main", target,
+        "XenosRecomp-generated-sm5.hlsl", nullptr, dxbcMacros, "main", target,
         flags, 0, &bytecode, &diagnostics);
 
     if (diagnostics) {
