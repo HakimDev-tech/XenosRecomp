@@ -37,11 +37,19 @@ struct PushConstants
 
 #else
 
+#ifdef XENOS_RECOMP_DXBC
+#define DEFINE_SHARED_CONSTANTS \
+    uint g_Booleans : packoffset(c16.x); \
+    uint g_SwappedTexcoords : packoffset(c16.y); \
+    float2 g_HalfPixelOffset : packoffset(c16.z); \
+    float g_AlphaThreshold : packoffset(c17.x);
+#else
 #define DEFINE_SHARED_CONSTANTS() \
     uint g_Booleans : packoffset(c16.x); \
     uint g_SwappedTexcoords : packoffset(c16.y); \
     float2 g_HalfPixelOffset : packoffset(c16.z); \
     float g_AlphaThreshold : packoffset(c17.x);
+#endif
 
 uint g_SpecConstants();
 
@@ -52,23 +60,23 @@ Texture3D<float4> g_Texture3DDescriptorHeap[] : register(t0, space1);
 TextureCube<float4> g_TextureCubeDescriptorHeap[] : register(t0, space2);
 SamplerState g_SamplerDescriptorHeap[] : register(s0, space3);
 
-uint2 getTexture2DDimensions(Texture2D<float4> texture)
+uint2 getTexture2DDimensions(Texture2D<float4> sampledTexture)
 {
     uint2 dimensions;
-    texture.GetDimensions(dimensions.x, dimensions.y);
+    sampledTexture.GetDimensions(dimensions.x, dimensions.y);
     return dimensions;
 }
 
 float4 tfetch2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
-    return texture.Sample(g_SamplerDescriptorHeap[samplerDescriptorIndex], texCoord + offset / getTexture2DDimensions(texture));
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
+    return sampledTexture.Sample(g_SamplerDescriptorHeap[samplerDescriptorIndex], texCoord + offset / getTexture2DDimensions(sampledTexture));
 }
 
 float2 getWeights2D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
-    return select(isnan(texCoord), 0.0, frac(texCoord * getTexture2DDimensions(texture) + offset - 0.5));
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
+    return select(isnan(texCoord), 0.0, frac(texCoord * getTexture2DDimensions(sampledTexture) + offset - 0.5));
 }
 
 float w0(float a)
@@ -113,9 +121,9 @@ float h1(float a)
 
 float4 tfetch2DBicubic(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float2 texCoord, float2 offset)
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[resourceDescriptorIndex];
     SamplerState samplerState = g_SamplerDescriptorHeap[samplerDescriptorIndex];
-    uint2 dimensions = getTexture2DDimensions(texture);
+    uint2 dimensions = getTexture2DDimensions(sampledTexture);
     
     float x = texCoord.x * dimensions.x + offset.x;
     float y = texCoord.y * dimensions.y + offset.y;
@@ -135,10 +143,10 @@ float4 tfetch2DBicubic(uint resourceDescriptorIndex, uint samplerDescriptorIndex
     float h1y = h1(fy);
 
     float4 r =
-        g0(fy) * (g0x * texture.Sample(samplerState, float2(px + h0x, py + h0y) / float2(dimensions)) +
-            g1x * texture.Sample(samplerState, float2(px + h1x, py + h0y) / float2(dimensions))) +
-        g1(fy) * (g0x * texture.Sample(samplerState, float2(px + h0x, py + h1y) / float2(dimensions)) +
-            g1x * texture.Sample(samplerState, float2(px + h1x, py + h1y) / float2(dimensions)));
+        g0(fy) * (g0x * sampledTexture.Sample(samplerState, float2(px + h0x, py + h0y) / float2(dimensions)) +
+            g1x * sampledTexture.Sample(samplerState, float2(px + h1x, py + h0y) / float2(dimensions))) +
+        g1(fy) * (g0x * sampledTexture.Sample(samplerState, float2(px + h0x, py + h1y) / float2(dimensions)) +
+            g1x * sampledTexture.Sample(samplerState, float2(px + h1x, py + h1y) / float2(dimensions)));
 
     return r;
 }
