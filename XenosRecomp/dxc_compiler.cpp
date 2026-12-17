@@ -125,6 +125,12 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
         std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*\])"), "g_TextureCubeDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
+    // SharedConstants is rewritten by Plume so each sN index equals its
+    // physical D3D11 sampler slot. Use literal slots wherever generated code
+    // addresses those fields directly; FXC rejects dynamic sampler indexing.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*s(\d+)_SamplerDescriptorIndex\s*\])"),
+        "g_SamplerDescriptorHeap[$1]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     sm5Source = std::regex_replace(sm5Source,
