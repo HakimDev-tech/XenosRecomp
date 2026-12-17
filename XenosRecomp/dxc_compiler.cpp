@@ -128,9 +128,9 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     // HLSL select() is not part of the SM5 FXC language surface. Supply the
     // small overload set used by the generated shader templates.
     const char* selectHelpers =
-        "float select(bool c, float a, float b) { return c ? a : b; }\\n"
-        "float4 select(bool c, float4 a, float4 b) { return c ? a : b; }\\n"
-        "float2 select(bool2 c, float2 a, float2 b) { return float2(c.x ? a.x : b.x, c.y ? a.y : b.y); }\\n";
+        "float select(bool c, float a, float b) { return c ? a : b; }\n"
+        "float4 select(bool c, float4 a, float4 b) { return c ? a : b; }\n"
+        "float2 select(bool2 c, float2 a, float2 b) { return float2(c.x ? a.x : b.x, c.y ? a.y : b.y); }\n";
     sm5Source.insert(0, selectHelpers);
 
     ID3DBlob* bytecode = nullptr;
