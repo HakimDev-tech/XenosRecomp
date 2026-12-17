@@ -225,6 +225,40 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
         { "XENOS_RECOMP_SPEC_CONSTANTS", specConstantsValue.c_str() },
         { nullptr, nullptr }
     };
+
+    // Capture the exact preprocessed translation unit seen by FXC. The raw
+    // generated source still contains both DXBC and non-DXBC #ifdef branches,
+    // so it cannot establish which sampler-indexing path was selected.
+    ID3DBlob* preprocessedSource = nullptr;
+    ID3DBlob* preprocessDiagnostics = nullptr;
+    const HRESULT preprocessHr = D3DPreprocess(
+        sm5Source.data(), sm5Source.size(),
+        "XenosRecomp-generated-sm5.hlsl", dxbcMacros, nullptr,
+        &preprocessedSource, &preprocessDiagnostics);
+    if (preprocessDiagnostics) {
+        const char* message = static_cast<const char*>(preprocessDiagnostics->GetBufferPointer());
+        if (message && preprocessDiagnostics->GetBufferSize())
+            fputs(message, FAILED(preprocessHr) ? stderr : stdout);
+        preprocessDiagnostics->Release();
+    }
+    if (SUCCEEDED(preprocessHr) && preprocessedSource) {
+        const char* dumpPath = std::getenv("XENOS_RECOMP_DUMP_DXBC_PREPROCESSED_HLSL");
+        if (dumpPath && *dumpPath) {
+            FILE* dumpFile = fopen(dumpPath, "wb");
+            if (dumpFile) {
+                fwrite(preprocessedSource->GetBufferPointer(), 1,
+                    preprocessedSource->GetBufferSize(), dumpFile);
+                fclose(dumpFile);
+            } else {
+                fmt::print(stderr, "Unable to write preprocessed DXBC HLSL to {}\\n", dumpPath);
+            }
+        }
+        preprocessedSource->Release();
+    } else {
+        fmt::print(stderr, "D3DPreprocess failed before DXBC compilation (HRESULT 0x{:08X})\\n",
+            static_cast<uint32_t>(preprocessHr));
+    }
+
     const HRESULT hr = D3DCompile(
         sm5Source.data(), sm5Source.size(),
         "XenosRecomp-generated-sm5.hlsl", dxbcMacros, nullptr, "main", target,
