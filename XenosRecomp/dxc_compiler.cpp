@@ -108,6 +108,10 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     // Convert the generated DXIL/Vulkan-oriented HLSL resource declarations to
     // a single D3D11 register namespace. Texture dimensions use disjoint ranges.
     std::string sm5Source = shaderSource;
+    // Vulkan location/binding attributes are not part of the SM5 HLSL
+    // grammar; XenosRecomp already emits the corresponding semantics.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(\[\s*\[\s*vk::[A-Za-z_][A-Za-z0-9_]*\s*(\(\s*[^)]*\s*\))?\s*\]\s*\]\s*)"), "");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(register\s*\(\s*t0\s*,\s*space0\s*\))"), "register(t0)");
     sm5Source = std::regex_replace(sm5Source,
