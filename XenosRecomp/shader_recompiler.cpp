@@ -470,7 +470,7 @@ void ShaderRecompiler::recompile(const AluInstruction& instr)
                         else
                     #endif
                         {
-                            regFormatted = fmt::format("{}({}{})", constantName,
+                            regFormatted = fmt::format("XenosRecomp_ConstantAt_{}({}{})", constantName,
                                 reg - findResult->second->registerIndex, instr.const0Relative ? (instr.constAddressRegisterRelative ? " + a0" : " + aL") : "");
                         }
                     }
@@ -1154,7 +1154,7 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
             {
                 uint32_t tailCount = (isPixelShader ? 224 : 256) - constantInfo->registerIndex;
 
-                println("#define {}(INDEX) select((INDEX) < {}, vk::RawBufferLoad<float4>(g_PushConstants.{}ShaderConstants + ({} + min(INDEX, {})) * 16, 0x10), 0.0)",
+                println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) {{ return select(INDEX < {}, vk::RawBufferLoad<float4>(g_PushConstants.{}ShaderConstants + ({} + min(INDEX, {})) * 16, 0x10), 0.0); }}",
                     constantName, tailCount, shaderName, constantInfo->registerIndex.get(), tailCount - 1);
             }
             else
@@ -1225,8 +1225,8 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
         {
             const char* constantName = reinterpret_cast<const char*>(constantTableData + constantInfo->name);
             const uint32_t arrayCount = constantInfo->registerCount;
-            println("#define {0}(INDEX) select((INDEX) < {1}, {0}[min(INDEX, {2})], 0.0)",
-                constantName, arrayCount, arrayCount - 1);
+            println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) {{ return (INDEX < {}) ? {}[min(INDEX, {})] : 0.0; }}",
+                constantName, arrayCount, constantName, arrayCount - 1);
         }
     }
 
