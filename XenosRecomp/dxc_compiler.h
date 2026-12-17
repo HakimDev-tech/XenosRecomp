@@ -15,6 +15,6 @@ struct DxcCompiler
 
     IDxcBlob* compile(const std::string& shaderSource, bool compilePixelShader, bool compileLibrary, bool compileSpirv);
 #ifdef _WIN32
-    std::vector<uint8_t> compileDxbc(const std::string& shaderSource, bool compilePixelShader);
+    std::vector<uint8_t> compileDxbc(const std::string& shaderSource, bool compilePixelShader, uint32_t specConstantsMask);
 #endif
 };
