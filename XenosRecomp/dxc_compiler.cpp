@@ -1,6 +1,8 @@
 #include "dxc_compiler.h"
 
 #include <regex>
+#include <fstream>
+#include <cstdlib>
 
 DxcCompiler::DxcCompiler()
 {
@@ -238,6 +240,13 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     }
 
     if (FAILED(hr) || !bytecode) {
+        // Optional diagnostic capture for generated game shaders. The failing
+        // source is emitted only when the build explicitly requests it.
+        if (const char *dumpPath = std::getenv("XENOS_RECOMP_DUMP_DXBC_HLSL")) {
+            std::ofstream dump(dumpPath, std::ios::binary);
+            if (dump) dump.write(sm5Source.data(),
+                                 static_cast<std::streamsize>(sm5Source.size()));
+        }
         if (bytecode) bytecode->Release();
         return {};
     }
