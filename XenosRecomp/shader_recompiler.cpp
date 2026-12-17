@@ -1208,11 +1208,6 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
 
             println(" : packoffset(c{});", constantInfo->registerIndex.get());
 
-            if (constantInfo->registerCount > 1)
-            {
-                uint32_t tailCount = (isPixelShader ? 224 : 256) - constantInfo->registerIndex;
-
-            }
         }
     }
 
@@ -1227,7 +1222,7 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
         {
             const char* constantName = reinterpret_cast<const char*>(constantTableData + constantInfo->name);
             const uint32_t arrayCount = constantInfo->registerCount;
-            println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) {{{{ return (INDEX < {{}}) ? {{}}[min(INDEX, {{}})] : 0.0; }}}}",
+            println("float4 XenosRecomp_ConstantAt_{}(uint INDEX) {{ return (INDEX < {}) ? {}[min(INDEX, {})] : 0.0; }}",
                 constantName, arrayCount, constantName, arrayCount - 1);
         }
     }
