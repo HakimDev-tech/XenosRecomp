@@ -191,7 +191,7 @@ int main(int argc, char** argv)
         std::vector<uint8_t> dxbc;
         for (auto& [hash, shader] : shaders)
         {
-            f.println("\\t{{ 0x{:X}, {}, {} }},", hash, dxbc.size(), shader.dxbc.size());
+            f.println("\t{{ 0x{:X}, {}, {} }},", hash, dxbc.size(), shader.dxbc.size());
             dxbc.insert(dxbc.end(), shader.dxbc.begin(), shader.dxbc.end());
         }
         f.println("}};");
