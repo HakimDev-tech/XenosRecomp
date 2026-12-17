@@ -103,19 +103,50 @@ IDxcBlob* DxcCompiler::compile(const std::string& shaderSource, bool compilePixe
 std::vector<uint8_t> DxcCompiler::compileDxbc(
     const std::string& shaderSource, bool compilePixelShader)
 {
+    // Convert the generated DXIL/Vulkan-oriented HLSL resource declarations to
+    // a single D3D11 register namespace. Texture dimensions use disjoint ranges.
+    std::string sm5Source = shaderSource;
+    auto replaceAll = [&sm5Source](const std::string& from, const std::string& to) {
+        size_t position = 0;
+        while ((position = sm5Source.find(from, position)) != std::string::npos) {
+            sm5Source.replace(position, from.size(), to);
+            position += to.size();
+        }
+    };
+
+    replaceAll("register(t0, space0)", "register(t0)");
+    replaceAll("register(t0, space1)", "register(t16)");
+    replaceAll("register(t0, space2)", "register(t32)");
+    replaceAll("register(s0, space3)", "register(s0)");
+    replaceAll(", space4", "");
+    replaceAll("g_Texture2DDescriptorHeap[]", "g_Texture2DDescriptorHeap[16]");
+    replaceAll("g_Texture3DDescriptorHeap[]", "g_Texture3DDescriptorHeap[16]");
+    replaceAll("g_TextureCubeDescriptorHeap[]", "g_TextureCubeDescriptorHeap[16]");
+    replaceAll("g_SamplerDescriptorHeap[]", "g_SamplerDescriptorHeap[16]");
+    replaceAll("1ull << semanticIndex", "1u << semanticIndex");
+
+    // HLSL select() is not part of the SM5 FXC language surface. Supply the
+    // small overload set used by the generated shader templates.
+    const char* selectHelpers =
+        "float select(bool c, float a, float b) { return c ? a : b; }\\n"
+        "float4 select(bool c, float4 a, float4 b) { return c ? a : b; }\\n"
+        "float2 select(bool2 c, float2 a, float2 b) { return float2(c.x ? a.x : b.x, c.y ? a.y : b.y); }\\n";
+    sm5Source.insert(0, selectHelpers);
+
     ID3DBlob* bytecode = nullptr;
     ID3DBlob* diagnostics = nullptr;
     const char* target = compilePixelShader ? "ps_5_0" : "vs_5_0";
     const UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
 
     const HRESULT hr = D3DCompile(
-        shaderSource.data(), shaderSource.size(),
-        "XenosRecomp-generated.hlsl", nullptr, nullptr, "main", target,
+        sm5Source.data(), sm5Source.size(),
+        "XenosRecomp-generated-sm5.hlsl", nullptr, nullptr, "main", target,
         flags, 0, &bytecode, &diagnostics);
 
     if (diagnostics) {
-        if (FAILED(hr))
-            fputs(static_cast<const char*>(diagnostics->GetBufferPointer()), stderr);
+        const char* message = static_cast<const char*>(diagnostics->GetBufferPointer());
+        if (message && diagnostics->GetBufferSize())
+            fputs(message, FAILED(hr) ? stderr : stdout);
         diagnostics->Release();
     }
 
