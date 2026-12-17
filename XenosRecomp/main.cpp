@@ -26,6 +26,7 @@ struct RecompiledShader
     uint8_t* data = nullptr;
     IDxcBlob* dxil = nullptr;
     std::vector<uint8_t> spirv;
+    std::vector<uint8_t> dxbc;
     uint32_t specConstantsMask = 0;
 };
 
@@ -136,6 +137,15 @@ int main(int argc, char** argv)
                 IDxcBlob* spirv = dxcCompiler.compile(recompiler.out, recompiler.isPixelShader, false, true);
                 assert(spirv != nullptr);
 
+#ifdef XENOS_RECOMP_DXBC
+                shader.dxbc = dxcCompiler.compileDxbc(recompiler.out, recompiler.isPixelShader);
+                if (shader.dxbc.empty())
+                {
+                    fmt::print(stderr, "DXBC compilation failed for shader hash 0x{:X}\\n", hashShaderPair.first);
+                    std::abort();
+                }
+#endif
+
                 bool result = smolv::Encode(spirv->GetBufferPointer(), spirv->GetBufferSize(), shader.spirv, smolv::kEncodeFlagStripDebugInfo);
                 assert(result);
 
@@ -174,6 +184,27 @@ int main(int argc, char** argv)
         fmt::println("Compressing DXIL cache...");
 
         int level = ZSTD_maxCLevel();
+
+#ifdef XENOS_RECOMP_DXBC
+        f.println("struct DxbcShaderCacheEntry { uint64_t hash; uint32_t offset; uint32_t size; };");
+        f.println("const DxbcShaderCacheEntry g_dxbcShaderCacheEntries[] = {{");
+        std::vector<uint8_t> dxbc;
+        for (auto& [hash, shader] : shaders)
+        {
+            f.println("\\t{{ 0x{:X}, {}, {} }},", hash, dxbc.size(), shader.dxbc.size());
+            dxbc.insert(dxbc.end(), shader.dxbc.begin(), shader.dxbc.end());
+        }
+        f.println("}};");
+        fmt::println("Compressing DXBC cache...");
+        std::vector<uint8_t> dxbcCompressed(ZSTD_compressBound(dxbc.size()));
+        dxbcCompressed.resize(ZSTD_compress(dxbcCompressed.data(), dxbcCompressed.size(), dxbc.data(), dxbc.size(), level));
+        f.print("const uint8_t g_compressedDxbcCache[] = {{");
+        for (auto data : dxbcCompressed)
+            f.print("{},", data);
+        f.println("}};");
+        f.println("const size_t g_dxbcCacheCompressedSize = {};", dxbcCompressed.size());
+        f.println("const size_t g_dxbcCacheDecompressedSize = {};", dxbc.size());
+#endif
 
 #ifdef XENOS_RECOMP_DXIL
         std::vector<uint8_t> dxilCompressed(ZSTD_compressBound(dxil.size()));
