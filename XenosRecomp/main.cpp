@@ -186,7 +186,6 @@ int main(int argc, char** argv)
         int level = ZSTD_maxCLevel();
 
 #ifdef XENOS_RECOMP_DXBC
-        f.println("struct DxbcShaderCacheEntry { uint64_t hash; uint32_t offset; uint32_t size; };");
         f.println("const DxbcShaderCacheEntry g_dxbcShaderCacheEntries[] = {{");
         std::vector<uint8_t> dxbc;
         for (auto& [hash, shader] : shaders)
