@@ -108,44 +108,63 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     // Convert the generated DXIL/Vulkan-oriented HLSL resource declarations to
     // a single D3D11 register namespace. Texture dimensions use disjoint ranges.
     std::string sm5Source = shaderSource;
+    static const std::regex vkAttributeRegex(R"(\[\s*\[\s*vk::[A-Za-z_][A-Za-z0-9_]*\s*(\(\s*[^)]*\s*\))?\s*\]\s*\]\s*)");
+    static const std::regex registerSpace0Regex(R"(register\s*\(\s*t0\s*,\s*space0\s*\))");
+    static const std::regex registerSpace1Regex(R"(register\s*\(\s*t0\s*,\s*space1\s*\))");
+    static const std::regex registerSpace2Regex(R"(register\s*\(\s*t0\s*,\s*space2\s*\))");
+    static const std::regex registerSamplerSpace3Regex(R"(register\s*\(\s*s0\s*,\s*space3\s*\))");
+    static const std::regex space4Regex(R"(,\s*space4\b)");
+    static const std::regex texture2DHeapRegex(R"(g_Texture2DDescriptorHeap\s*\[\s*\])");
+    static const std::regex texture3DHeapRegex(R"(g_Texture3DDescriptorHeap\s*\[\s*\])");
+    static const std::regex textureCubeHeapRegex(R"(g_TextureCubeDescriptorHeap\s*\[\s*\])");
+    static const std::regex samplerHeapRegex(R"(g_SamplerDescriptorHeap\s*\[\s*\])");
+    static const std::regex samplerIndexRegex(R"(g_SamplerDescriptorHeap\s*\[\s*s(\d+)_SamplerDescriptorIndex\s*\])");
+    static const std::regex texture2DIndexRegex(R"(g_Texture2DDescriptorHeap\s*\[\s*s(\d+)_Texture2DDescriptorIndex\s*\])");
+    static const std::regex texture3DIndexRegex(R"(g_Texture3DDescriptorHeap\s*\[\s*s(\d+)_Texture3DDescriptorIndex\s*\])");
+    static const std::regex textureCubeIndexRegex(R"(g_TextureCubeDescriptorHeap\s*\[\s*s(\d+)_TextureCubeDescriptorIndex\s*\])");
+    static const std::regex semanticIndexUllRegex(R"(1ull\s*<<\s*semanticIndex)");
+    static const std::regex semanticIndexUlRegex(R"(1ul\s*l\s*<<\s*semanticIndex)");
+    static const std::regex sharedConstantsDefinitionRegex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\)[\s\S]*?float\s+g_AlphaThreshold\s*:\s*packoffset\s*\(\s*c17\.x\s*\)\s*;)");
+    static const std::regex sharedConstantsInvocationRegex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))");
+
     // Vulkan location/binding attributes are not part of the SM5 HLSL
     // grammar; XenosRecomp already emits the corresponding semantics.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(\[\s*\[\s*vk::[A-Za-z_][A-Za-z0-9_]*\s*(\(\s*[^)]*\s*\))?\s*\]\s*\]\s*)"), "");
+        vkAttributeRegex, "");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\s*\(\s*t0\s*,\s*space0\s*\))"), "register(t0)");
+        registerSpace0Regex, "register(t0)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\s*\(\s*t0\s*,\s*space1\s*\))"), "register(t16)");
+        registerSpace1Regex, "register(t16)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\s*\(\s*t0\s*,\s*space2\s*\))"), "register(t32)");
+        registerSpace2Regex, "register(t32)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\s*\(\s*s0\s*,\s*space3\s*\))"), "register(s0)");
-    sm5Source = std::regex_replace(sm5Source, std::regex(R"(,\s*space4\b)"), "");
+        registerSamplerSpace3Regex, "register(s0)");
+    sm5Source = std::regex_replace(sm5Source, space4Regex, "");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*\])"), "g_Texture2DDescriptorHeap[16]");
+        texture2DHeapRegex, "g_Texture2DDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture3DDescriptorHeap\s*\[\s*\])"), "g_Texture3DDescriptorHeap[16]");
+        texture3DHeapRegex, "g_Texture3DDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*\])"), "g_TextureCubeDescriptorHeap[16]");
+        textureCubeHeapRegex, "g_TextureCubeDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
+        samplerHeapRegex, "g_SamplerDescriptorHeap[16]");
     // SharedConstants is rewritten by Plume so each sN index equals its
     // physical D3D11 sampler slot. Use literal slots wherever generated code
     // addresses those fields directly; FXC rejects dynamic sampler indexing.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*s(\d+)_SamplerDescriptorIndex\s*\])"),
+        samplerIndexRegex,
         "g_SamplerDescriptorHeap[$1]");
     // SharedConstants is rewritten by Plume so each guest texture descriptor
     // field equals its physical D3D11 slot; use literal resource indices when
     // generated shader bodies address those fields directly.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*s(\d+)_Texture2DDescriptorIndex\s*\])"),
+        texture2DIndexRegex,
         "g_Texture2DDescriptorHeap[$1]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture3DDescriptorHeap\s*\[\s*s(\d+)_Texture3DDescriptorIndex\s*\])"),
+        texture3DIndexRegex,
         "g_Texture3DDescriptorHeap[$1]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*s(\d+)_TextureCubeDescriptorIndex\s*\])"),
+        textureCubeIndexRegex,
         "g_TextureCubeDescriptorHeap[$1]");
     // Lower every declared SharedConstants descriptor field using the
     // register/slot layout shared with Plume's D3D11 remapper.
@@ -155,7 +174,7 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
         uint32_t slot;
     };
     std::vector<DescriptorFieldBinding> descriptorBindings;
-    const std::regex descriptorFieldPattern(
+    static const std::regex descriptorFieldPattern(
         R"(uint\s+([A-Za-z_][A-Za-z0-9_]*_(Texture2D|Texture3D|TextureCube|Sampler)DescriptorIndex)\s*:\s*packoffset\s*\(\s*c([0-9]+)\s*\.\s*([xyzw])\s*\)\s*;)");
     for (std::sregex_iterator it(sm5Source.begin(), sm5Source.end(),
              descriptorFieldPattern), end; it != end; ++it) {
@@ -188,17 +207,17 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
             binding.heap + "[" + std::to_string(binding.slot) + "]");
     }
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
+        semanticIndexUllRegex, "1u << semanticIndex");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(1ul\s*l\s*<<\s*semanticIndex)"), "1u << semanticIndex");
+        semanticIndexUlRegex, "1u << semanticIndex");
     // D3DPreprocess may emit the multiline empty-argument macro without
     // preserving its continuation slashes. Rebuild it as a single-line
     // object-like macro so the declarations remain inside the cbuffer.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\)[\s\S]*?float\s+g_AlphaThreshold\s*:\s*packoffset\s*\(\s*c17\.x\s*\)\s*;)"),
+        sharedConstantsDefinitionRegex,
         "#define DEFINE_SHARED_CONSTANTS uint g_Booleans : packoffset(c16.x); uint g_SwappedTexcoords : packoffset(c16.y); float2 g_HalfPixelOffset : packoffset(c16.z); float g_AlphaThreshold : packoffset(c17.x);");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
+        sharedConstantsInvocationRegex,
         "DEFINE_SHARED_CONSTANTS");
 
     // HLSL select() is not part of the SM5 FXC language surface. Supply the
@@ -226,26 +245,6 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
         { nullptr, nullptr }
     };
 
-    // Capture the exact preprocessed translation unit seen by FXC. The raw
-    // generated source still contains both DXBC and non-DXBC #ifdef branches,
-    // so it cannot establish which sampler-indexing path was selected.
-    ID3DBlob* preprocessedSource = nullptr;
-    ID3DBlob* preprocessDiagnostics = nullptr;
-    const HRESULT preprocessHr = D3DPreprocess(
-        sm5Source.data(), sm5Source.size(),
-        "XenosRecomp-generated-sm5.hlsl", dxbcMacros, nullptr,
-        &preprocessedSource, &preprocessDiagnostics);
-    if (preprocessDiagnostics) {
-        const char* message = static_cast<const char*>(preprocessDiagnostics->GetBufferPointer());
-        if (message && preprocessDiagnostics->GetBufferSize())
-            fputs(message, FAILED(preprocessHr) ? stderr : stdout);
-        preprocessDiagnostics->Release();
-    }
-    if (FAILED(preprocessHr) || !preprocessedSource) {
-        fmt::print(stderr, "D3DPreprocess failed before DXBC compilation (HRESULT 0x{:08X})\\n",
-            static_cast<uint32_t>(preprocessHr));
-    }
-
     const HRESULT hr = D3DCompile(
         sm5Source.data(), sm5Source.size(),
         "XenosRecomp-generated-sm5.hlsl", dxbcMacros, nullptr, "main", target,
@@ -259,23 +258,42 @@ std::vector<uint8_t> DxcCompiler::compileDxbc(
     }
 
     if (FAILED(hr) || !bytecode) {
+        // Preprocess only on failure. D3DCompile already preprocesses every
+        // successful shader internally; doing it twice added a full extra
+        // compiler pass to every entry in the game's shader cache.
         const char* dumpPrefix = std::getenv("XENOS_RECOMP_DUMP_DXBC_PREPROCESSED_HLSL");
-        if (preprocessedSource && dumpPrefix && *dumpPrefix) {
-            const std::string dumpPath = fmt::format("{}-{:016X}.hlsl", dumpPrefix, shaderHash);
-            FILE* dumpFile = fopen(dumpPath.c_str(), "wb");
-            if (dumpFile) {
-                fwrite(preprocessedSource->GetBufferPointer(), 1,
-                    preprocessedSource->GetBufferSize(), dumpFile);
-                fclose(dumpFile);
-                fmt::print(stderr, "Failed DXBC preprocessed shader 0x{:016X} written to {}\\n",
-                    shaderHash, dumpPath);
+        if (dumpPrefix && *dumpPrefix) {
+            ID3DBlob* preprocessedSource = nullptr;
+            ID3DBlob* preprocessDiagnostics = nullptr;
+            const HRESULT preprocessHr = D3DPreprocess(
+                sm5Source.data(), sm5Source.size(),
+                "XenosRecomp-generated-sm5.hlsl", dxbcMacros, nullptr,
+                &preprocessedSource, &preprocessDiagnostics);
+            if (preprocessDiagnostics) {
+                const char* message = static_cast<const char*>(preprocessDiagnostics->GetBufferPointer());
+                if (message && preprocessDiagnostics->GetBufferSize())
+                    fputs(message, stderr);
+                preprocessDiagnostics->Release();
             }
+            if (FAILED(preprocessHr) || !preprocessedSource) {
+                fmt::print(stderr, "D3DPreprocess failed after DXBC compilation failure (HRESULT 0x{:08X})\\n",
+                    static_cast<uint32_t>(preprocessHr));
+            } else {
+                const std::string dumpPath = fmt::format("{}-{:016X}.hlsl", dumpPrefix, shaderHash);
+                FILE* dumpFile = fopen(dumpPath.c_str(), "wb");
+                if (dumpFile) {
+                    fwrite(preprocessedSource->GetBufferPointer(), 1,
+                        preprocessedSource->GetBufferSize(), dumpFile);
+                    fclose(dumpFile);
+                    fmt::print(stderr, "Failed DXBC preprocessed shader 0x{:016X} written to {}\\n",
+                        shaderHash, dumpPath);
+                }
+            }
+            if (preprocessedSource) preprocessedSource->Release();
         }
-        if (preprocessedSource) preprocessedSource->Release();
         if (bytecode) bytecode->Release();
         return {};
     }
-    if (preprocessedSource) preprocessedSource->Release();
 
     const auto* begin = static_cast<const uint8_t*>(bytecode->GetBufferPointer());
     std::vector<uint8_t> result(begin, begin + bytecode->GetBufferSize());
