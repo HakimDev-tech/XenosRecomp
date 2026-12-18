@@ -3,6 +3,7 @@
 #include "dxc_compiler.h"
 
 #include <cstdlib>
+#include <chrono>
 
 static std::unique_ptr<uint8_t[]> readAllBytes(const char* filePath, size_t& fileSize)
 {
@@ -137,8 +138,14 @@ int main(int argc, char** argv)
 
         std::atomic<uint32_t> progress = 0;
         std::atomic<bool> shaderCompilationFailed = false;
+        const auto shaderCompilationStart = std::chrono::steady_clock::now();
+        fmt::println("Compiling {} unique shaders...", shaders.size());
 
-        std::for_each(std::execution::par_unseq, shaders.begin(), shaders.end(), [&](auto& hashShaderPair)
+        // Shader compilation performs COM calls, heap allocations, regex work
+        // and synchronized diagnostic output. The parallel (not unsequenced)
+        // policy preserves concurrency without imposing par_unseq's stricter
+        // vectorization-safety requirements on those operations.
+        std::for_each(std::execution::par, shaders.begin(), shaders.end(), [&](auto& hashShaderPair)
             {
                 auto& shader = hashShaderPair.second;
 
@@ -185,8 +192,17 @@ int main(int argc, char** argv)
                 spirv->Release();
 
                 size_t currentProgress = ++progress;
-                if ((currentProgress % 10) == 0 || (currentProgress == shaders.size() - 1))
-                    fmt::println("Recompiling shaders... {}%", currentProgress / float(shaders.size()) * 100.0f);
+                if ((currentProgress % 10) == 0 || (currentProgress == shaders.size()))
+                {
+                    const double elapsedSeconds = std::chrono::duration<double>(
+                        std::chrono::steady_clock::now() - shaderCompilationStart).count();
+                    const double shadersPerSecond = elapsedSeconds > 0.0
+                        ? currentProgress / elapsedSeconds : 0.0;
+                    fmt::println("Recompiling shaders... {}/{} ({}%, {:.2f} shaders/s, {:.1f}s elapsed)",
+                        currentProgress, shaders.size(),
+                        currentProgress / float(shaders.size()) * 100.0f,
+                        shadersPerSecond, elapsedSeconds);
+                }
             });
 
         if (shaderCompilationFailed.load())
